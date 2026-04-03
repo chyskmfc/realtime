@@ -172,7 +172,7 @@ ax1 = fig.add_subplot(121, projection='3d')
 ax1.plot(*true_pos.T, label='True Position', color='blue')
 ax1.plot(*measurements.T, 'rx', label='Radar Measurements')
 ax1.plot(*kf_estimates.T, label='Kalman Estimate', color='green')
-ax1.set_title(f"3D Kalman Filter Tracking\nRMSE={kf_rmse_total:.2f}")
+ax1.set_title(f"3D Wild Elephant Tracking (Kalman)\nRMSE={kf_rmse_total:.2f}")
 ax1.set_xlabel('X'); ax1.set_ylabel('Y'); ax1.set_zlabel('Z')
 ax1.legend()
 
@@ -181,7 +181,7 @@ ax2 = fig.add_subplot(122, projection='3d')
 ax2.plot(*true_pos.T, label='True Position', color='blue')
 ax2.plot(*measurements.T, 'rx', label='Radar Measurements')
 ax2.plot(*pf_estimates.T, label='Particle Filter Estimate', color='purple')
-ax2.set_title(f"3D Particle Filter Tracking\nRMSE={pf_rmse_total:.2f}")
+ax2.set_title(f"3D Wild Elephant Tracking (Particle Filter)\nRMSE={pf_rmse_total:.2f}")
 ax2.set_xlabel('X'); ax2.set_ylabel('Y'); ax2.set_zlabel('Z')
 ax2.legend()
 
@@ -327,12 +327,12 @@ y_pred_svm = svm_model.predict(X_test_s)
 acc_svm = accuracy_score(y_test, y_pred_svm)
 print(f"\nSVM Accuracy: {acc_svm*100:.2f}%")
 print("\nSVM Classification Report:")
-print(classification_report(y_test, y_pred_svm, target_names=['Slow','Fast']))
+print(classification_report(y_test, y_pred_svm, target_names=['Stroll','Charge']))
 
 cm_svm = confusion_matrix(y_test, y_pred_svm)
-disp_svm = ConfusionMatrixDisplay(confusion_matrix=cm_svm, display_labels=['Slow','Fast'])
+disp_svm = ConfusionMatrixDisplay(confusion_matrix=cm_svm, display_labels=['Stroll','Charge'])
 disp_svm.plot(cmap=plt.cm.Blues)
-plt.title(f"SVM Target Classification - Acc: {acc_svm*100:.2f}%")
+plt.title(f"SVM Elephant Behavior Classification - Acc: {acc_svm*100:.2f}%")
 plt.show()
 
 
@@ -351,12 +351,12 @@ if use_rf_compare:
     acc_rf = accuracy_score(y_test, y_pred_rf)
     print(f"\nRandom Forest Accuracy: {acc_rf*100:.2f}%")
     print("\nRandom Forest Classification Report:")
-    print(classification_report(y_test, y_pred_rf, target_names=['Slow','Fast']))
+    print(classification_report(y_test, y_pred_rf, target_names=['Stroll','Charge']))
 
     cm_rf = confusion_matrix(y_test, y_pred_rf)
-    disp_rf = ConfusionMatrixDisplay(confusion_matrix=cm_rf, display_labels=['Slow','Fast'])
+    disp_rf = ConfusionMatrixDisplay(confusion_matrix=cm_rf, display_labels=['Stroll','Charge'])
     disp_rf.plot(cmap=plt.cm.Greens)
-    plt.title(f"Random Forest Target Classification - Acc: {acc_rf*100:.2f}%")
+    plt.title(f"Random Forest Behavior Classification - Acc: {acc_rf*100:.2f}%")
     plt.show()
 
     # Feature importance (RF only)
@@ -383,5 +383,5 @@ pf_feat = extract_motion_features_from_positions(pf_estimates)
 kf_pred_label = svm_model.predict(scaler.transform(kf_feat.reshape(1,-1)))[0]
 pf_pred_label = svm_model.predict(scaler.transform(pf_feat.reshape(1,-1)))[0]
 
-print("\nPredicted label for KF track (0=Slow,1=Fast):", kf_pred_label)
-print("Predicted label for PF track (0=Slow,1=Fast):", pf_pred_label)
+print("\nPredicted label for KF track (0=Stroll,1=Charge):", kf_pred_label)
+print("Predicted label for PF track (0=Stroll,1=Charge):", pf_pred_label)

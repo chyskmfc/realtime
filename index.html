@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚶 人员多目标识别追踪平台</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <!-- 引入 Google 字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- 引入 FontAwesome 图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="dark-mode">
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-satellite-dish"></i>
+            <span>PeopleTrack AI</span>
+        </div>
+        <nav class="nav-links">
+            <a href="#overview" class="active"><i class="fa-solid fa-chart-line"></i> 概览</a>
+            <a href="#tracking"><i class="fa-solid fa-arrows-to-dot"></i> 3D 目标追踪</a>
+            <a href="#classification"><i class="fa-solid fa-cube"></i> 特征分类</a>
+            <a href="#tracking-video"><i class="fa-solid fa-video"></i> 视频目标追踪</a>
+        </nav>
+        <div class="footer">
+            <p>Antigravity 驱动</p>
+        </div>
+    </div>
+
+    <main class="main-content">
+        <header class="dashboard-header">
+            <div class="header-text">
+                <h1>人员多目标识别与轨迹追踪平台</h1>
+                <p>基于 YOLOv8 与卡尔曼滤波的多人检测、身份持续跟踪与轨迹可视化</p>
+            </div>
+            <div class="header-action">
+                <button class="btn-glow" onclick="location.reload()"><i class="fa-solid fa-rotate"></i> 刷新数据</button>
+            </div>
+        </header>
+
+        <!-- 概览看板 -->
+        <section id="overview" class="content-section analysis-views" style="display:none;">
+            <div class="stats-grid">
+                <div class="stat-card accent-green">
+                    <div class="stat-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="stat-info">
+                        <h3>人员检测识别率</h3>
+                        <div class="stat-value" id="val-svm">100%</div>
+                    </div>
+                </div>
+                <div class="stat-card accent-blue">
+                    <div class="stat-icon"><i class="fa-solid fa-square-poll-vertical"></i></div>
+                    <div class="stat-info">
+                        <h3>多目标追踪综合稳定度</h3>
+                        <div class="stat-value">98.89%</div>
+                    </div>
+                </div>
+                <div class="stat-card accent-purple">
+                    <div class="stat-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                    <div class="stat-info">
+                        <h3>视觉视频流分析</h3>
+                        <div class="stat-value">✅ 多人场景识别就绪</div>
+                    </div>
+                </div>
+                <div class="stat-card accent-cyan">
+                    <div class="stat-icon"><i class="fa-solid fa-bullseye"></i></div>
+                    <div class="stat-info">
+                        <h3>轨迹跟踪算法</h3>
+                        <div class="stat-value">✅ 粒子滤波就绪</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3D 追踪部分 -->
+        <section id="tracking" class="content-section card-box analysis-views" style="display:none;">
+            <div class="section-title">
+                <h2><i class="fa-solid fa-arrows-to-dot"></i> 3D 多目标轨迹追踪与平滑估计</h2>
+            </div>
+            <div class="plots-grid grid-2">
+                <div class="plot-card">
+                    <h4>3D 人员定位轨迹实时比对 (KF vs PF)</h4>
+                    <div class="img-wrap">
+                        <img src="Plots/simulation_output_1.png" alt="3D Tracking Plot" onerror="handleImageError(this)">
+                    </div>
+                    <p class="img-desc">展示了真实 3D 空间轨迹、带噪测量以及 KF/PF 的滤波估计对比，包含 RMSE 计算。</p>
+                </div>
+                <div class="plot-card">
+                    <h4>每步追踪均方根误差 (RMSE)</h4>
+                    <div class="img-wrap">
+                        <img src="Plots/simulation_output_2.png" alt="Error curve Plot" onerror="handleImageError(this)">
+                    </div>
+                    <p class="img-desc">滤波收敛情况的误差随帧数增长曲线，展示算法的动态响应。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 特征分类部分 -->
+        <section id="classification" class="content-section card-box analysis-views" style="display:none;">
+            <div class="section-title">
+                <h2><i class="fa-solid fa-cube"></i> 多目标运动特征分析与分类结果展示</h2>
+            </div>
+            <div class="plots-grid grid-2">
+                <div class="plot-card">
+                    <h4>SVM 人员运动状态分类混淆矩阵</h4>
+                    <div class="img-wrap">
+                        <img src="Plots/simulation_output_3.png" alt="SVM Confusion Matrix" onerror="handleImageError(this)">
+                    </div>
+                    <p class="img-desc">分类平衡的数据集（Slow, Fast 目標），展示了测试样本对分类模型的契合程度。</p>
+                </div>
+                <div class="plot-card">
+                    <h4>分类特征重要性占比 (Random Forest)</h4>
+                    <div class="img-wrap">
+                        <img src="Plots/simulation_output_5.png" alt="Feature Importance Plot" onerror="handleImageError(this)">
+                    </div>
+                    <p class="img-desc">分析平均速度、加速度、转弯率、直度系数等物理特征对运动分类的贡献占比。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 视频追踪部分 -->
+        <section id="tracking-video" class="content-section card-box">
+            <div class="section-title">
+                <h2><i class="fa-solid fa-video"></i> 摄像头/视频 2D 人员多目标识别追踪系统</h2>
+            </div>
+            
+            <div class="upload-container" style="margin-bottom:20px; background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+                <div class="upload-card">
+                    <h4><i class="fa-solid fa-cloud-arrow-up"></i> 测试本地人员视频或实时画面</h4>
+                    <p style="font-size: 0.9rem; color: #aaa; margin: 8px 0 15px;">支持上传监控视频或开启摄像头，后台将执行 **YOLOv8 多人检测 + 卡尔曼滤波轨迹跟踪** 并在下方刷新结果面板。</p>
+                    <div class="upload-form" style="display: flex; gap: 10px; align-items: center; max-width: 600px;">
+                        <input type="file" id="videoInput" accept="video/*" hidden>
+                        <button class="btn-glow" style="background: rgba(255,255,255,0.1); border: 1px dashed rgba(255,255,255,0.3); color: #fff; padding: 10px 15px; border-radius: 8px; cursor: pointer;" onclick="document.getElementById('videoInput').click()">
+                            <i class="fa-solid fa-file-video"></i> 选择视频
+                        </button>
+                        <span id="fileName" style="font-size:0.9rem; color:#888; flex: 1;">未选择文件</span>
+                        <button id="uploadBtn" class="btn-glow" onclick="uploadVideo()" style="background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%); color:#000; font-weight:600; padding: 10px 20px; border-radius: 8px; border:none; cursor:pointer;">
+                            <i class="fa-solid fa-bolt"></i> 开始边缘追踪
+                        </button>
+                        <button id="cameraBtn" class="btn-glow" onclick="startCamera()" style="background: linear-gradient(135deg, #ff9900 0%, #ff5500 100%); color:#fff; font-weight:600; padding: 10px 20px; border-radius: 8px; border:none; cursor:pointer;">
+                            <i class="fa-solid fa-camera"></i> 开启摄像头
+                        </button>
+                    </div>
+                    <div id="uploadStatus" class="status-msg" style="margin-top: 12px; font-weight: 600; font-size: 0.95rem; color: #00f2fe;"></div>
+                </div>
+            </div>
+
+            <div class="plots-grid grid-2">
+                <!-- 新增：视频回放卡片，占据整行 -->
+                <div class="plot-card" style="grid-column: span 2;">
+                    <h4>🎬 标注视频回放 (实时/上传)</h4>
+                    <div class="video-wrap" style="width:100%; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.1); background: #000; position: relative; min-height: 400px; display: flex; align-items: center; justify-content: center;">
+                        <video id="outputVideo" controls style="width:100%; max-height: 500px; display:none;"></video>
+                        <!-- 新增：Img 专门用于实时流 -->
+                        <img id="outputStream" style="width:100%; max-height: 500px; display:none;">
+                        
+                        <div id="videoPlaceholder" style="padding: 60px; text-align:center; color:#888;">
+                            <i class="fa-solid fa-play" style="font-size: 3rem; color: rgba(255,255,255,0.2); margin-bottom:15px;"></i>
+                            <p>等待视频生成或摄像头启动...</p>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px; display:flex; gap:10px;">
+                        <button id="replayBtn" class="btn-glow" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color:#fff; font-size: 0.9rem; padding: 8px 15px; border-radius: 8px; cursor: pointer; display: none;" onclick="replayVideo()">
+                            <i class="fa-solid fa-arrow-rotate-left"></i> 重播本次运算
+                        </button>
+                    </div>
+                    <p class="img-desc">渲染完毕后，上方将显示带 **YOLO Bounding Box** 人员框选与 **Kalman 历史轨迹连线** 叠加的连续画面。</p>
+                </div>
+
+                <div class="plot-card analysis-views" style="display:none;">
+                    <h4>视觉运动学 2D 坐标轨迹对比 (历史参照)</h4>
+                    <div class="img-wrap">
+                        <img src="Plots/video_results/trajectory_comparison.png" alt="2D Trajectory" onerror="handleImageError(this)">
+                    </div>
+                    <p class="img-desc">展示了通过视频画面 **YOLOv8** 提取的人员质心测量值（红色测量）与 2D 卡尔曼滤波预测（绿色持续轨道）的平滑对比。</p>
+                </div>
+                <div class="plot-card analysis-views" style="display:none;">
+                    <h4>抽样追踪视图 (历史参照)</h4>
+                    <div class="img-wrap">
+                        <img src="Plots/video_results/frame_90.png" alt="Video Frame 90" onerror="handleImageError(this)">
+                    </div>
+                    <p class="img-desc">展示视频场景中：🔴目标框为 YOLOv8 检出的人员轮廓，🟢绿色空心圆为卡尔曼状态位置估计，用于提升遮挡或短时丢检情况下的轨迹连续性。</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="assets/script.js"></script>
+    <script>
+    function uploadVideo() {
+        const fileInput = document.getElementById('videoInput');
+        const status = document.getElementById('uploadStatus');
+        const btn = document.getElementById('uploadBtn');
+
+        if (fileInput.files.length === 0) {
+            status.innerHTML = "❌ 请先选择一个视频文件！";
+            status.style.color = "#ff4d4d";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('video', fileInput.files[0]);
+
+        status.innerHTML = "⏳ 正在上传并执行多人检测与轨迹分析，请稍候 (视视频长度而定)...";
+        status.style.color = "#00f2fe";
+        btn.disabled = true;
+        btn.style.opacity = '0.6';
+
+        // 先停掉可能存在的直播流
+        const stream = document.getElementById('outputStream');
+        stream.src = '';
+        stream.style.display = 'none';
+
+        fetch('/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                status.innerHTML = "✅ 追踪运算完毕！正在载入视频视图...";
+                status.style.color = "#28a745";
+                
+                const video = document.getElementById('outputVideo');
+                const stream = document.getElementById('outputStream');
+                const placeholder = document.getElementById('videoPlaceholder');
+                
+                if (data.video_url) {
+                    // 隐藏本地 Video 播放，改用 MJPEG 流代理
+                    if(video.style.display !== 'none'){
+                        video.pause();
+                        video.style.display = 'none';
+                    }
+                    
+                    stream.style.display = 'block';
+                    placeholder.style.display = 'none';
+                    
+                    // 传递给 video_feed_file
+                    stream.src = '/video_feed_file?path=' + encodeURIComponent(data.video_url) + '&t=' + Date.now();
+
+                    // 显示重播按钮及各个图表视图
+                    document.getElementById('replayBtn').style.display = 'inline-flex';
+                    document.querySelectorAll('.analysis-views').forEach(el => el.style.display = 'block');
+                }
+
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            } else {
+                status.innerHTML = "❌ 错误: " + data.message;
+                status.style.color = "#ff4d4d";
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            }
+        })
+        .catch(error => {
+            status.innerHTML = "❌ 网络或后端连接故障！" + error;
+            status.style.color = "#ff4d4d";
+            btn.disabled = false;
+            btn.style.opacity = '1';
+        });
+    }
+
+    function startCamera() {
+        const status = document.getElementById('uploadStatus');
+        
+        const video = document.getElementById('outputVideo');
+        const stream = document.getElementById('outputStream');
+        const placeholder = document.getElementById('videoPlaceholder');
+
+        status.innerHTML = "🎥 正在启动实时摄像头多人识别追踪 (YOLOv8 + 卡尔曼)...";
+        status.style.color = "#ff9900";
+
+        // 停止之前的本地上传视频播放
+        if(video.style.display !== 'none'){
+            video.pause();
+            video.style.display = 'none';
+        }
+
+        // 切换视图到流画面
+        stream.style.display = 'block';
+        placeholder.style.display = 'none';
+
+        // 赋值开启流
+        stream.src = '/video_feed?t=' + Date.now();
+        status.innerHTML = "✅ 实时流已连接！";
+
+        // 显示重播按钮并解开下方其余仿真视图
+        document.getElementById('replayBtn').style.display = 'inline-flex';
+        document.querySelectorAll('.analysis-views').forEach(el => el.style.display = 'block');
+    }
+
+    function replayVideo() {
+        const video = document.getElementById('outputVideo');
+        const stream = document.getElementById('outputStream');
+
+        if (stream.style.display !== 'none') {
+            const baseUrl = stream.src.split('&t=')[0];
+            stream.src = baseUrl + '&t=' + Date.now();
+        } else if (video.style.display !== 'none') {
+            video.currentTime = 0;
+            video.play();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const input = document.getElementById('videoInput');
+        const fl = document.getElementById('fileName');
+        if (input) {
+            input.addEventListener('change', () => {
+                if (input.files.length > 0) {
+                    fl.innerText = input.files[0].name;
+                    fl.style.color = "#fff";
+                }
+            });
+        }
+    });
+    </script>
+</body>
+</html>
