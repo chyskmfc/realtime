@@ -73,8 +73,8 @@ frame_count = 0
 
 print("🚀 Starting YOLO + Kalman Video Tracking...")
 
-# Elephant class id in COCO is 20
-ELEPHANT_CLASS_ID = 20
+# Person class id in COCO is 0
+PERSON_CLASS_ID = 0
 
 while True:
     ret, frame = cap.read()
@@ -90,12 +90,12 @@ while True:
     best_box = None
     max_conf = 0.0
 
-    # 2. Extract bounding boxes and filter for elephant
+    # 2. Extract bounding boxes and filter for person
     for box in results.boxes:
         cls = int(box.cls[0])
         conf = float(box.conf[0])
         
-        if cls == ELEPHANT_CLASS_ID and conf > 0.4:
+        if cls == PERSON_CLASS_ID and conf > 0.4:
             if conf > max_conf:
                 max_conf = conf
                 # Convert to integer coords
@@ -116,11 +116,11 @@ while True:
         # Draw YOLO Bounding Box (Red)
         x1, y1, x2, y2 = best_box
         cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 255), 2) 
-        cv2.putText(frame, f'Elephant {max_conf:.2f}', (x1, y1 - 5), 
+        cv2.putText(frame, f'Person {max_conf:.2f}', (x1, y1 - 5),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
         cv2.circle(frame, best_center, 4, (0, 0, 255), -1) 
     else:
-        # If elephant is not detected/occluded, predict with Kalman
+        # If person is not detected/occluded, predict with Kalman
         pass
 
     if kf_initialized:
@@ -165,6 +165,6 @@ if len(measured_path) > 0 and len(estimated_path) > 0:
     plt.close()
     print("✅ Saved 2D Trajectory comparison plot.")
 else:
-    print("⚠️ Warning: No frames with detected elephant to generate paths comparison.")
+    print("⚠️ Warning: No frames with detected person to generate paths comparison.")
 
 print(f"\n✅ YOLO Video Tracking pipeline finished! Results saved in {output_dir}")

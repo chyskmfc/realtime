@@ -6,7 +6,7 @@ model = YOLO('yolov8m.pt')
 video_path = 'sample_video.mp4'
 cap = cv2.VideoCapture(video_path)
 
-# Skip to frame 30 to test where elephants are definitely visible
+# Skip to frame 30 to test where people are definitely visible
 cap.set(cv2.CAP_PROP_POS_FRAMES, 30)
 
 for i in range(5):  

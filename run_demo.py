@@ -23,7 +23,7 @@ plt.show = custom_show
 # Now execute the main script
 print("🚀 Starting Radar Tracking and Classification Pipeline...")
 try:
-    with open('elephant_tracker.py', 'r', encoding='utf-8') as f:
+    with open('person_tracker.py', 'r', encoding='utf-8') as f:
         code = f.read()
         exec(code)
     print("\n✅ Pipeline completed successfully!")

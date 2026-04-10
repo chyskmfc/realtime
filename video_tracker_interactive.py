@@ -58,7 +58,7 @@ def run_tracking(video_path, output_dir='Plots/video_results'):
     measured_path = []
     estimated_path = []
     frame_count = 0
-    ELEPHANT_CLASS_ID = 20
+    PERSON_CLASS_ID = 0
 
     while True:
         ret, frame = cap.read()
@@ -77,7 +77,7 @@ def run_tracking(video_path, output_dir='Plots/video_results'):
             cls = int(box.cls[0])
             conf = float(box.conf[0])
             
-            if cls == ELEPHANT_CLASS_ID and conf > 0.4:
+            if cls == PERSON_CLASS_ID and conf > 0.4:
                 if conf > max_conf:
                     max_conf = conf
                     x1, y1, x2, y2 = map(int, box.xyxy[0])
@@ -95,7 +95,7 @@ def run_tracking(video_path, output_dir='Plots/video_results'):
             # Draw YOLO Bounding Box
             x1, y1, x2, y2 = best_box
             cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 255), 2)
-            cv2.putText(frame, f'Elephant {max_conf:.2f}', (x1, y1 - 5), 
+            cv2.putText(frame, f'Person {max_conf:.2f}', (x1, y1 - 5),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1)
             cv2.circle(frame, best_center, 4, (0, 0, 255), -1)
 
