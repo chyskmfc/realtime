@@ -2,12 +2,27 @@ from flask import Flask, request, jsonify, send_from_directory, Response
 import os
 import video_tracker_enhanced as tracker
 import time
-import numpy as np
 
 app = Flask(__name__, static_folder='.', static_url_path='')
 
 UPLOAD_FOLDER = 'uploads'
 OUTPUT_FOLDER = 'Plots/video_results_yolo'
+TRACKING_CONFIG = tracker.resolve_tracking_config({
+    'model_path': 'yolov8n.pt',
+    'conf_threshold': 0.35,
+    'input_size': 512,
+    'detect_every_n_frames': 2,
+    'min_box_area': 900.0,
+    'max_trace_length': 45,
+    'max_lost_frames': 15,
+    'min_lock_frames': 2,
+    'reacquire_distance_ratio': 0.18,
+    'max_innovation': 130.0,
+    'max_velocity': 160.0,
+    'box_smoothing_alpha': 0.65,
+    'alarm_trigger_person_count': 1,
+    'show_all_candidates': True,
+})
 
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
@@ -40,18 +55,29 @@ def upload_video():
     output_filename = os.path.join(OUTPUT_FOLDER, 'annotated_' + file.filename)
 
     # Run tracking
-    success, msg = tracker.process_video_tracking(filename, output_filename)
+    success, result = tracker.process_video_tracking(
+        filename,
+        output_filename,
+        tracking_config=TRACKING_CONFIG,
+    )
 
     if success:
-        print(f"✅ Tracking calculation finished. Output is {output_filename}")
+        print(f"✅ Alarm detection finished. Output is {output_filename}")
         return jsonify({
-            "status": "success", 
-            "message": "Tracking completed!", 
-            "video_url": output_filename.replace('\\', '/')
+            "status": "success",
+            "message": result["message"],
+            "video_url": output_filename.replace('\\', '/'),
+            "alarm": result["alarm"],
+            "alarm_triggered": result["alarm_triggered"],
+            "max_person_count": result["max_person_count"],
+            "first_alarm_frame": result["first_alarm_frame"],
+            "candidate_count": result["candidate_count"],
+            "primary_track_id": result["primary_track_id"],
         })
     else:
-        print(f"❌ Tracking failed: {msg}")
-        return jsonify({"status": "error", "message": msg}), 500
+        error_message = result["message"] if isinstance(result, dict) else result
+        print(f"❌ Alarm detection failed: {error_message}")
+        return jsonify({"status": "error", "message": error_message}), 500
 
 @app.route('/camera', methods=['POST'])
 def camera_video():
@@ -59,130 +85,33 @@ def camera_video():
     output_filename = os.path.join(OUTPUT_FOLDER, 'camera_output.mp4')
     
     # Run tracking on source '0'
-    success, msg = tracker.process_video_tracking(0, output_filename)
+    success, result = tracker.process_video_tracking(
+        0,
+        output_filename,
+        tracking_config=TRACKING_CONFIG,
+    )
 
     if success:
          return jsonify({
-            "status": "success", 
-            "message": "Camera capturing stopped/finished!", 
-            "video_url": output_filename.replace('\\', '/')
+            "status": "success",
+            "message": result["message"],
+            "video_url": output_filename.replace('\\', '/'),
+            "alarm": result["alarm"],
+            "alarm_triggered": result["alarm_triggered"],
+            "max_person_count": result["max_person_count"],
+            "first_alarm_frame": result["first_alarm_frame"],
+            "candidate_count": result["candidate_count"],
+            "primary_track_id": result["primary_track_id"],
         })
     else:
-        return jsonify({"status": "error", "message": msg}), 500
+        error_message = result["message"] if isinstance(result, dict) else result
+        return jsonify({"status": "error", "message": error_message}), 500
 
-# 新增：实时流生成器
+# 实时流生成器：复用统一多目标检测与报警内核
+
 def generate_mjpeg_stream():
-    import cv2
-    from ultralytics import YOLO
-    
-    print("🚀 Starting MJPEG Frame Generator for Camera (Multi-Target Person Tracking)...")
-    model = YOLO('yolov8n.pt')
-    cap = cv2.VideoCapture(0)
-    person_class_id = 0
-    conf_threshold = 0.45
-    
-    if not cap.isOpened():
-        print("❌ Cannot open camera 0 for MJPEG")
-        return
-
-    kf_dict = {}
-    trajectory_dict = {}
-    missed_frames = {}
-
-    def get_track_color(id):
-        colors = [
-            (0, 0, 255), (0, 255, 0), (255, 0, 0), 
-            (0, 255, 255), (255, 0, 255), (255, 255, 0),
-            (255, 128, 0), (0, 128, 255), (0, 255, 128)
-        ]
-        return colors[id % len(colors)]
-
-
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            time.sleep(0.05)
-            continue
-
-        results = model.track(
-            frame,
-            persist=True,
-            verbose=False,
-            conf=conf_threshold,
-            iou=0.45,
-            tracker='botsort.yaml'
-        )[0]
-        active_ids = set()
-
-        if results.boxes is not None and len(results.boxes) > 0:
-            for box in results.boxes:
-                if box.id is None:
-                    continue
-                cls = int(box.cls[0])
-                conf = float(box.conf[0])
-                track_id = int(box.id[0])
-
-                if cls == person_class_id and conf >= conf_threshold: # 0 is person
-                    active_ids.add(track_id)
-                    x1, y1, x2, y2 = map(int, box.xyxy[0])
-                    cx = float((x1 + x2) / 2.0)
-                    cy = float((y1 + y2) / 2.0)
-                    box_area = max((x2 - x1) * (y2 - y1), 1)
-                    adaptive_meas_var = float(np.clip(2500.0 / box_area, 0.8, 3.5))
-
-                    if track_id not in kf_dict:
-                        kf_dict[track_id] = tracker.KalmanFilter2D(T=1.0 / 25.0, process_var=0.03, meas_var=2.5)
-                        kf_dict[track_id].x[:2] = np.array([[cx], [cy]], dtype=float)
-                        trajectory_dict[track_id] = []
-                        missed_frames[track_id] = 0
-
-                    missed_frames[track_id] = 0
-                    est = kf_dict[track_id].update((cx, cy), adaptive_meas_var=adaptive_meas_var)
-                    trajectory_dict[track_id].append((int(est[0]), int(est[1])))
-                    if len(trajectory_dict[track_id]) > 60:
-                        trajectory_dict[track_id] = trajectory_dict[track_id][-60:]
-
-                    color = get_track_color(track_id)
-                    cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
-                    cv2.putText(frame, f'Person #{track_id} {conf:.2f}', (x1, y1 - 5),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
-                    cv2.circle(frame, (int(est[0]), int(est[1])), 5, color, -1)
-
-        stale_ids = []
-        for track_id, kf in kf_dict.items():
-            if track_id in active_ids:
-                continue
-            missed_frames[track_id] = missed_frames.get(track_id, 0) + 1
-            if missed_frames[track_id] <= 8:
-                pred = kf.predict()
-                trajectory_dict.setdefault(track_id, []).append((int(pred[0]), int(pred[1])))
-                if len(trajectory_dict[track_id]) > 60:
-                    trajectory_dict[track_id] = trajectory_dict[track_id][-60:]
-            else:
-                stale_ids.append(track_id)
-
-        for stale_id in stale_ids:
-            kf_dict.pop(stale_id, None)
-            trajectory_dict.pop(stale_id, None)
-            missed_frames.pop(stale_id, None)
-
-        # Draw trajectories
-        for t_id, points in trajectory_dict.items():
-            if len(points) > 1:
-                color = get_track_color(t_id)
-                for i in range(1, len(points)):
-                    thickness = 2 if i >= len(points) - 10 else 1
-                    cv2.line(frame, points[i-1], points[i], color, thickness)
-
-        ret, buffer = cv2.imencode('.jpg', frame)
-        if not ret:
-            continue
-        
-        frame_bytes = buffer.tobytes()
-        yield (b'--frame\r\n'
-               b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
-
+    print("🚀 Starting MJPEG Frame Generator for Camera (Multi-Target Alarm Detection)...")
+    yield from tracker.generate_mjpeg_stream(0, tracking_config=TRACKING_CONFIG)
 @app.route('/video_feed')
 def video_feed():
     return Response(generate_mjpeg_stream(),
